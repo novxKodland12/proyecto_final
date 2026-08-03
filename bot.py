@@ -20,6 +20,7 @@ bot = commands.Bot(command_prefix="!", intents=intents)
 juegos_activos = {}
 continuar_juego = {}
 contador_preguntas = {}
+id_pregunta_actual = {}
 
 DATOS_CURIOSOS = [
     "Honey never spoils. Archaeologists have found pots of honey in ancient Egyptian tombs that are over 3000 years old and still edible.",
@@ -177,6 +178,9 @@ async def iniciar_pregunta(canal, dificultad=None):
         "dificultad": dificultad_elegida,
     }
 
+    id_pregunta_actual[canal.id] = id_pregunta_actual.get(canal.id, 0) + 1
+    id_actual = id_pregunta_actual[canal.id]
+
     contador_preguntas[canal.id] = contador_preguntas.get(canal.id, 0) + 1
     numero_pregunta = contador_preguntas[canal.id]
     maximo = MAX_PREGUNTAS[dificultad_elegida]
@@ -192,7 +196,7 @@ async def iniciar_pregunta(canal, dificultad=None):
     )
 
     bot.loop.create_task(
-        contar_tiempo(canal, canal.id, limite, dificultad_elegida)
+        contar_tiempo(canal, canal.id, limite, dificultad_elegida, id_actual)
     )
 
 
@@ -211,14 +215,17 @@ async def continuar_o_terminar(canal, dificultad):
         await iniciar_pregunta(canal, dificultad)
 
 
-async def contar_tiempo(canal, canal_id, limite, dificultad):
+async def contar_tiempo(canal, canal_id, limite, dificultad, id_actual):
     for numero in range(1, limite + 1):
         await asyncio.sleep(1)
 
-        if canal_id not in juegos_activos:
+        if canal_id not in juegos_activos or id_pregunta_actual.get(canal_id) != id_actual:
             return
 
         await canal.send(str(numero))
+
+    if canal_id not in juegos_activos or id_pregunta_actual.get(canal_id) != id_actual:
+        return
 
     if canal_id in juegos_activos:
         palabra_correcta = juegos_activos[canal_id]["palabra"]
